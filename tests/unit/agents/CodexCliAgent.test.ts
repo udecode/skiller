@@ -125,6 +125,55 @@ describe('CodexCliAgent MCP Handling', () => {
     });
     await expect(fs.access(instructionsPath)).rejects.toThrow();
   });
+
+  it('writes native url and http_headers for remote MCP servers and replaces legacy mcp-remote stdio entries', async () => {
+    const agent = new CodexCliAgent();
+    expect(agent.supportsMcpRemote()).toBe(true);
+
+    const configPath = path.join(tmpDir, '.codex', 'config.toml');
+    await fs.mkdir(path.dirname(configPath), { recursive: true });
+    await fs.writeFile(
+      configPath,
+      [
+        '[mcp_servers.cloudflare]',
+        'command = "npx"',
+        'args = ["-y", "mcp-remote@latest", "https://mcp.cloudflare.com/mcp"]',
+      ].join('\n') + '\n',
+    );
+
+    await agent.applySkillerConfig(
+      '',
+      tmpDir,
+      {
+        mcpServers: {
+          cloudflare: {
+            url: 'https://mcp.cloudflare.com/mcp',
+          },
+          api: {
+            url: 'https://api.example.com/mcp',
+            headers: {
+              Authorization: 'Bearer TOKEN123',
+            },
+          },
+        },
+      },
+      { mcp: { enabled: true, strategy: 'merge' } },
+    );
+
+    const content = await fs.readFile(configPath, 'utf8');
+    const parsed = parseTOML(content) as Record<string, any>;
+
+    expect(parsed.mcp_servers.cloudflare).toEqual({
+      url: 'https://mcp.cloudflare.com/mcp',
+    });
+    expect(parsed.mcp_servers.api).toEqual({
+      url: 'https://api.example.com/mcp',
+      http_headers: {
+        Authorization: 'Bearer TOKEN123',
+      },
+    });
+    expect(content).not.toContain('mcp-remote@latest');
+  });
 });
 
 describe('CodexCliAgent Skills Support', () => {
