@@ -1,5 +1,11 @@
 # skiller
 
+## 0.11.1
+
+### Patch Changes
+
+- [#27](https://github.com/udecode/skiller/pull/27) [`c73b5ef`](https://github.com/udecode/skiller/commit/c73b5ef2f0d1ef2c7f4d9b65711ab40344911a5b) Thanks [@zbeyens](https://github.com/zbeyens)! - Emit native remote MCP `url` and `http_headers` entries for Codex CLI instead of transforming remote servers to `mcp-remote@latest` stdio commands.
+
 ## 0.11.0
 
 ### Minor Changes
