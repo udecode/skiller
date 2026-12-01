@@ -7,12 +7,14 @@ import { DEFAULT_RULES_FILENAME } from '../constants';
 import { getAgentDisplayName, getAgentSkillsPath } from './catalog';
 
 interface McpServer {
-  command: string;
+  command?: string;
+  url?: string;
   args?: string[];
   env?: Record<string, string>;
-  headers?: Record<string, string>; // Support headers from transformed remote servers
+  http_headers?: Record<string, string>;
+  headers?: Record<string, string>;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  [key: string]: any; // Allow additional properties from transformation
+  [key: string]: any;
 }
 
 interface CodexCliConfig {
@@ -104,20 +106,26 @@ export class CodexCliAgent implements IAgent {
 
       // Add the skiller servers
       for (const [serverName, serverConfig] of Object.entries(skillerServers)) {
-        // Create a properly formatted MCP server entry
-        const mcpServer: McpServer = {
-          command: serverConfig.command,
-        };
-        if (serverConfig.args) {
-          mcpServer.args = serverConfig.args;
-        }
-        // Format env as an inline table
-        if (serverConfig.env) {
-          mcpServer.env = serverConfig.env;
-        }
-        // Handle additional properties from remote server transformation
-        if (serverConfig.headers) {
-          mcpServer.headers = serverConfig.headers;
+        const mcpServer: McpServer = {};
+
+        if (serverConfig.url) {
+          mcpServer.url = serverConfig.url;
+          const httpHeaders = serverConfig.http_headers ?? serverConfig.headers;
+          if (httpHeaders) {
+            mcpServer.http_headers = httpHeaders;
+          }
+        } else if (serverConfig.command) {
+          mcpServer.command = serverConfig.command;
+          if (serverConfig.args) {
+            mcpServer.args = serverConfig.args;
+          }
+          // Format env as an inline table
+          if (serverConfig.env) {
+            mcpServer.env = serverConfig.env;
+          }
+          if (serverConfig.headers) {
+            mcpServer.headers = serverConfig.headers;
+          }
         }
 
         if (updatedConfig.mcp_servers) {
@@ -147,7 +155,7 @@ export class CodexCliAgent implements IAgent {
   }
 
   supportsMcpRemote(): boolean {
-    return false; // Codex CLI only supports STDIO based on PR description
+    return true;
   }
 
   supportsNativeSkills(): boolean {
